@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lista de la compra</title>
+  <style>
+    :root {
+      --bg: #0f1318;
+      --card: #171c23;
+      --card-elev: #1e252f;
+      --text: #e6edf3;
+      --muted: #9aa6b2;
+      --accent: #355847;
+      --accent-hover: #3f6854;
+      --pending-bg: #17221d;
+      --border: #2a3340;
+      --danger: #c94a4a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 14px 110px;
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    h1 { margin: 0; font-size: 1.45rem; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .toolbar #search {
+      flex: 1 1 100%;
+      width: 100%;
+    }
+    .stores-bar {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      margin-bottom: 12px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab, button, input, select {
+      border: 1px solid var(--border);
+      background: var(--card-elev);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+    }
+    input::placeholder { color: var(--muted); }
+    .all-btn {
+      white-space: nowrap;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .all-btn.active {
+      background: var(--accent);
+      color: #e7f0eb;
+      border-color: #4a725e;
+    }
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 0 54px;
+      min-width: 54px;
+      height: 46px;
+      padding: 6px;
+    }
+    .tab.active {
+      background: var(--accent);
+      border-color: #4a725e;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16);
+    }
+    .store-icon {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      border-radius: 5px;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .tab .store-icon {
+      width: 30px;
+      height: 30px;
+    }
+    button { cursor: pointer; }
+    button.primary {
+      background: var(--accent);
+      color: #e7f0eb;
+      border-color: #4a725e;
+      font-weight: 600;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+    .stat strong { display: block; font-size: 1.15rem; }
+    .stat span { color: var(--muted); font-size: 0.82rem; }
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 18px 0 8px;
+      display: flex;
+      justify-content: flex-start;
+      align-items: center;
+      gap: 8px;
+    }
+    .clear-box-btn {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1.5px solid var(--muted);
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      line-height: 1;
+    }
+    .clear-box-btn:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+      background: rgba(201, 74, 74, 0.12);
+    }
+    .list { display: grid; gap: 8px; }
+    .item {
+      display: grid;
+      grid-template-columns: auto 68px 1fr;
+      gap: 8px 10px;
+      align-items: center;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 10px 10px 6px;
+    }
+    .item.pending {
+      border-color: #4a725e;
+      background: var(--pending-bg);
+    }
+    .check-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      align-self: center;
+    }
+    .check-wrap input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: 1.75px solid #6b7785;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .check-wrap input[type="checkbox"]:checked {
+      border-color: #79b396;
+      background: transparent;
+    }
+    .check-wrap input[type="checkbox"]:checked::after {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 1.5px;
+      width: 5.5px;
+      height: 10.5px;
+      border: solid #9ad1b6;
+      border-width: 0 2.2px 2.2px 0;
+      transform: rotate(42deg);
+    }
+    .img-link {
+      display: block;
+      width: 68px;
+      height: 68px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--card-elev);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .img-link.disabled { pointer-events: none; }
+    .img-link img.product-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .item-body {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .item-name {
+      font-weight: 600;
+      font-size: 0.96rem;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    .item-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .price-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .price-input {
+      width: 76px;
+      padding: 5px 7px;
+      font-size: 0.88rem;
+      background: var(--bg);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .euro-sign {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 600;
+      user-select: none;
+    }
+    .trash-btn {
+      margin-left: auto;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+    }
+    .trash-btn:hover {
+      color: var(--danger);
+      background: rgba(201, 74, 74, 0.12);
+      border-color: rgba(201, 74, 74, 0.35);
+    }
+    .trash-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+    .footer-tools {
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .add-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .json-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 110px;
+      margin-top: 8px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      font-family: ui-monospace, monospace;
+      font-size: 0.82rem;
+    }
+    .note { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+    .undo-toast {
+      position: fixed;
+      left: 14px;
+      right: 74px;
+      bottom: 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--card-elev);
+      border: 1px solid #4a725e;
+      border-radius: 10px;
+      padding: 10px 12px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+      z-index: 25;
+      font-size: 0.9rem;
+    }
+    .undo-toast.visible { display: flex; }
+    .undo-toast button {
+      padding: 6px 10px;
+      white-space: nowrap;
+    }
+    .nav-fab {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 20;
+    }
+    .nav-fab button {
+      width: 46px;
+      height: 46px;
+      padding: 0;
+      border-radius: 999px;
+      background: var(--card-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: 1.15rem;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-row">
+      <h1>Lista de la compra</h1>
+      <button type="button" id="allStoresBtn" class="all-btn">Todos</button>
+    </div>
+
+    <div class="stores-bar" id="tabs" aria-label="Supermercados"></div>
+
+    <div class="toolbar">
+      <input id="search" type="search" placeholder="Buscar producto..." />
+    </div>
+
+    <div class="summary">
+      <div class="stat"><span id="pendingCountLabel">Pendientes (vista actual)</span><strong id="pendingCount">0</strong></div>
+      <div class="stat"><span>Subtotal (pendientes)</span><strong id="pendingTotal">0,00 €</strong></div>
+    </div>
+
+    <div class="section-title">
+      <span>Pendientes de comprar</span>
+      <button type="button" id="clearPending" class="clear-box-btn" title="Desmarcar pendientes" aria-label="Desmarcar pendientes" style="display:none;">×</button>
+    </div>
+    <div class="list" id="pendingList"></div>
+
+    <div class="section-title"><span id="catalogTitleLabel">Catálogo</span></div>
+    <div class="list" id="catalogList"></div>
+
+    <p class="note">Nota: los precios son manuales (útiles para reflejar el precio real de tienda).</p>
+
+    <div class="footer-tools">
+      <div class="add-box">
+        <input id="newName" placeholder="Producto (ej. Pan pita)" />
+        <select id="newStore"></select>
+        <input id="newPrice" type="text" inputmode="decimal" placeholder="Precio (ej. 1,45)" />
+        <input id="newImg" placeholder="Ruta imagen (opcional)" />
+        <input id="newUrl" placeholder="URL ficha (opcional)" />
+        <button class="primary" id="addItem">Añadir</button>
+      </div>
+
+      <div class="json-actions">
+        <button id="exportJson">Exportar JSON</button>
+        <button id="toggleImport">Importar JSON</button>
+        <button class="primary" id="downloadHtml">Guardar HTML</button>
+      </div>
+
+      <div id="ioPanel" style="display:none;" class="stat">
+        <strong>JSON de respaldo</strong>
+        <textarea id="jsonArea"></textarea>
+        <div style="margin-top:8px; display:flex; gap:8px;">
+          <button class="primary" id="applyJson">Cargar JSON</button>
+          <button id="closeIo">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="undo-toast" id="undoToast" role="status" aria-live="polite">
+    <span id="undoText">Producto borrado</span>
+    <button type="button" class="primary" id="undoBtn">Deshacer</button>
+  </div>
+
+  <div class="nav-fab" aria-label="Navegación rápida">
+    <button type="button" id="scrollTopBtn" title="Ir arriba" aria-label="Ir arriba">↑</button>
+    <button type="button" id="scrollBottomBtn" title="Ir abajo" aria-label="Ir abajo">↓</button>
+  </div>
+
+  <script>
+    const STORES = ["MAS", "Carrefour Express", "DIA", "El Jamón", "Aldi", "Mercadona"];
+    const STORE_ALIASES = {
+      "Supermercados Más": "MAS",
+      "Supermercados Mas": "MAS",
+      "Día": "DIA",
+      "Dia": "DIA"
+    };
+    const STORE_ICONS = {
+      "MAS": "https://www.google.com/s2/favicons?domain=supermercadosmas.com&sz=64",
+      "Carrefour Express": "https://www.carrefour.es/_includes/multimedia/es/btnFiltro2_tcm5-28160.png",
+      "DIA": "https://www.google.com/s2/favicons?domain=dia.es&sz=64",
+      "El Jamón": "https://www.google.com/s2/favicons?domain=https://www.supermercadoseljamon.com/&sz=64",
+      "Aldi": "https://www.google.com/s2/favicons?domain=aldi.es&sz=64",
+      "Mercadona": "https://www.google.com/s2/favicons?domain=mercadona.es&sz=64"
+    };
+    const STORAGE_KEY = "lista_compra_multi_v3";
+
+    /*__BAKED_ITEMS_START__*/
+    const BAKED_ITEMS = null;
+    /*__BAKED_ITEMS_END__*/
+
+    const DEFAULT_ITEMS = [];
+
+    let state = {
+      activeStore: "Todos",
+      query: "",
+      items: loadItems(),
+      lastDeleted: null,
+      lastClearedPending: null
+    };
+    let undoTimer = null;
+
+    function normalizeStore(store) {
+      const mapped = STORE_ALIASES[store] || store;
+      return STORES.includes(mapped) ? mapped : "MAS";
+    }
+
+    function normalizeItems(list) {
+      return list.map(item => ({ ...item, store: normalizeStore(item.store) }));
+    }
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return normalizeItems(parsed);
+        }
+      } catch {}
+      if (Array.isArray(BAKED_ITEMS)) return normalizeItems(JSON.parse(JSON.stringify(BAKED_ITEMS)));
+      return [];
+    }
+
+    function saveItems() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+    }
+
+    function parsePrice(val) {
+      if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+      const cleaned = String(val ?? "").replace(",", ".").replace(/[^\d.-]/g, "").trim();
+      const num = parseFloat(cleaned);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function fmtNumber2(n) {
+      return (Number(n) || 0).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function fmtEur(n) {
+      return fmtNumber2(n) + " €";
+    }
+
+    function createStoreIcon(store, cls = "store-icon") {
+      const src = STORE_ICONS[store];
+      if (!src) return null;
+      const img = document.createElement("img");
+      img.className = cls;
+      img.alt = store;
+      img.src = src;
+      img.onerror = () => { img.style.display = "none"; };
+      return img;
+    }
+
+    function createTrashIcon() {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", "M9 3h6l1 2h4v2H4V5h4l1-2zm1 6h2v9h-2V9zm4 0h2v9h-2V9zM6 9h2v9H6V9zm1 11h10l1-11H6l1 11z");
+      svg.appendChild(path);
+      return svg;
+    }
+
+    function populateStoreSelect() {
+      const sel = document.getElementById("newStore");
+      sel.innerHTML = "";
+      STORES.forEach(store => {
+        const opt = document.createElement("option");
+        opt.value = store;
+        opt.textContent = store;
+        sel.appendChild(opt);
+      });
+    }
+
+    function renderTabs() {
+      const allBtn = document.getElementById("allStoresBtn");
+      allBtn.className = "all-btn" + (state.activeStore === "Todos" ? " active" : "");
+
+      const tabsEl = document.getElementById("tabs");
+      tabsEl.innerHTML = "";
+      STORES.forEach(store => {
+        const btn = document.createElement("button");
+        btn.className = "tab" + (state.activeStore === store ? " active" : "");
+        btn.title = store;
+        btn.setAttribute("aria-label", store);
+        const icon = createStoreIcon(store);
+        if (icon) {
+          btn.appendChild(icon);
+        } else {
+          btn.textContent = store;
+        }
+        btn.onclick = () => { state.activeStore = store; render(); };
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function showUndoToast(message) {
+      const toast = document.getElementById("undoToast");
+      const text = document.getElementById("undoText");
+      text.textContent = message;
+      toast.classList.add("visible");
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => {
+        state.lastDeleted = null;
+        state.lastClearedPending = null;
+        toast.classList.remove("visible");
+      }, 9000);
+    }
+
+    function itemCard(item) {
+      const div = document.createElement("div");
+      div.className = "item" + (item.pending ? " pending" : "");
+
+      const checkWrap = document.createElement("div");
+      checkWrap.className = "check-wrap";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!item.pending;
+      cb.onchange = () => {
+        item.pending = cb.checked;
+        saveItems();
+        render();
+      };
+      checkWrap.appendChild(cb);
+
+      const imgLink = document.createElement("a");
+      imgLink.className = "img-link" + (item.url ? "" : " disabled");
+      if (item.url) {
+        imgLink.href = item.url;
+        imgLink.target = "_blank";
+        imgLink.rel = "noopener noreferrer";
+        imgLink.title = `Abrir ficha de ${item.name}`;
+      }
+      const img = document.createElement("img");
+      img.className = "product-img";
+      img.alt = item.name;
+      if (item.img) {
+        img.src = item.img;
+        img.onerror = () => { img.style.display = "none"; };
+      } else {
+        img.style.display = "none";
+      }
+      imgLink.appendChild(img);
+
+      const body = document.createElement("div");
+      body.className = "item-body";
+
+      const title = document.createElement("div");
+      title.className = "item-name";
+      title.textContent = item.name;
+
+      const row = document.createElement("div");
+      row.className = "item-row";
+
+      const storeIcon = createStoreIcon(item.store, "store-icon");
+      if (storeIcon) {
+        storeIcon.title = item.store;
+        row.appendChild(storeIcon);
+      }
+
+      const priceBox = document.createElement("div");
+      priceBox.className = "price-box";
+      const price = document.createElement("input");
+      price.type = "text";
+      price.inputMode = "decimal";
+      price.className = "price-input";
+      price.value = fmtNumber2(item.price);
+      const commitPrice = () => {
+        const val = parsePrice(price.value);
+        item.price = val;
+        price.value = fmtNumber2(val);
+        saveItems();
+        renderSummary();
+      };
+      price.onchange = commitPrice;
+      price.onblur = commitPrice;
+      price.onkeydown = (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          price.blur();
+        }
+      };
+      const euro = document.createElement("span");
+      euro.className = "euro-sign";
+      euro.textContent = "€";
+      priceBox.append(price, euro);
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "trash-btn";
+      del.title = "Borrar";
+      del.setAttribute("aria-label", `Borrar ${item.name}`);
+      del.appendChild(createTrashIcon());
+      del.onclick = () => {
+        const idx = state.items.findIndex(x => x.id === item.id);
+        if (idx === -1) return;
+        const [removed] = state.items.splice(idx, 1);
+        state.lastDeleted = { item: removed, index: idx };
+        state.lastClearedPending = null;
+        saveItems();
+        render();
+        showUndoToast(`Borrado: ${removed.name}`);
+      };
+
+      row.append(priceBox, del);
+      body.append(title, row);
+
+      div.append(checkWrap, imgLink, body);
+      return div;
+    }
+
+    function filteredItems() {
+      const q = state.query.trim().toLowerCase();
+      return state.items.filter(item => {
+        const storeOk = state.activeStore === "Todos" || item.store === state.activeStore;
+        const queryOk = !q || item.name.toLowerCase().includes(q) || item.store.toLowerCase().includes(q);
+        return storeOk && queryOk;
+      });
+    }
+
+    function renderSummary() {
+      const visible = filteredItems();
+      const pendingVisible = visible.filter(i => i.pending);
+      const totalVisible = pendingVisible.reduce((acc, i) => acc + (Number(i.price) || 0), 0);
+
+      document.getElementById("pendingCountLabel").textContent = `Pendientes (${state.activeStore})`;
+      document.getElementById("pendingCount").textContent = String(pendingVisible.length);
+      document.getElementById("pendingTotal").textContent = fmtEur(totalVisible);
+    }
+
+    function render() {
+      renderTabs();
+      const visible = filteredItems();
+      const pendingEl = document.getElementById("pendingList");
+      const catalogEl = document.getElementById("catalogList");
+      const clearBtn = document.getElementById("clearPending");
+      pendingEl.innerHTML = "";
+      catalogEl.innerHTML = "";
+
+      const pending = visible.filter(i => i.pending);
+      const rest = visible.filter(i => !i.pending);
+
+      clearBtn.style.display = pending.length ? "inline-flex" : "none";
+
+      if (!pending.length) {
+        pendingEl.innerHTML = '<div class="note">No hay productos marcados en esta vista.</div>';
+      } else {
+        pending.forEach(item => pendingEl.appendChild(itemCard(item)));
+      }
+
+      if (!rest.length) {
+        catalogEl.innerHTML = '<div class="note">No hay más productos que coincidan con el filtro.</div>';
+      } else {
+        rest.forEach(item => catalogEl.appendChild(itemCard(item)));
+      }
+
+      document.getElementById("catalogTitleLabel").textContent = `Catálogo (${state.activeStore}: ${visible.length})`;
+      renderSummary();
+    }
+
+    document.getElementById("undoBtn").onclick = () => {
+      if (state.lastDeleted) {
+        const { item, index } = state.lastDeleted;
+        const safeIndex = Math.min(Math.max(index, 0), state.items.length);
+        state.items.splice(safeIndex, 0, item);
+        state.lastDeleted = null;
+      } else if (state.lastClearedPending) {
+        const ids = new Set(state.lastClearedPending);
+        state.items.forEach(i => {
+          if (ids.has(i.id)) i.pending = true;
+        });
+        state.lastClearedPending = null;
+      } else {
+        return;
+      }
+      clearTimeout(undoTimer);
+      document.getElementById("undoToast").classList.remove("visible");
+      saveItems();
+      render();
+    };
+
+    document.getElementById("allStoresBtn").onclick = () => {
+      state.activeStore = "Todos";
+      render();
+    };
+
+    document.getElementById("search").oninput = (e) => { state.query = e.target.value; render(); };
+
+    document.getElementById("addItem").onclick = () => {
+      const name = document.getElementById("newName").value.trim();
+      if (!name) return;
+      state.items.unshift({
+        id: Date.now(),
+        name,
+        store: document.getElementById("newStore").value,
+        price: parsePrice(document.getElementById("newPrice").value),
+        img: document.getElementById("newImg").value.trim(),
+        url: document.getElementById("newUrl").value.trim(),
+        pending: false
+      });
+      document.getElementById("newName").value = "";
+      document.getElementById("newPrice").value = "";
+      document.getElementById("newImg").value = "";
+      document.getElementById("newUrl").value = "";
+      saveItems();
+      render();
+    };
+
+    document.getElementById("clearPending").onclick = () => {
+      const clearedIds = [];
+      state.items.forEach(i => {
+        if (i.pending && (state.activeStore === "Todos" || i.store === state.activeStore)) {
+          i.pending = false;
+          clearedIds.push(i.id);
+        }
+      });
+      if (!clearedIds.length) return;
+      state.lastClearedPending = clearedIds;
+      state.lastDeleted = null;
+      saveItems();
+      render();
+      showUndoToast(`Desmarcados ${clearedIds.length} pendientes`);
+    };
+
+    document.getElementById("downloadHtml").onclick = () => {
+      const start = "/*__BAKED_ITEMS_START__*/";
+      const end = "/*__BAKED_ITEMS_END__*/";
+      const serialized = JSON.stringify(state.items).replace(/<\/script>/gi, "<\\/script>");
+      let html = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      const replacement = `${start}\n    const BAKED_ITEMS = ${serialized};\n    ${end}`;
+      if (html.includes(start) && html.includes(end)) {
+        html = html.replace(new RegExp(`${start.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\S]*?${end.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`), replacement);
+      }
+      const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "lista_compra.html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    const ioPanel = document.getElementById("ioPanel");
+    const jsonArea = document.getElementById("jsonArea");
+
+    document.getElementById("exportJson").onclick = () => {
+      jsonArea.value = JSON.stringify(state.items, null, 2);
+      ioPanel.style.display = "block";
+    };
+    document.getElementById("toggleImport").onclick = () => {
+      jsonArea.value = JSON.stringify(state.items, null, 2);
+      ioPanel.style.display = ioPanel.style.display === "none" ? "block" : "none";
+    };
+    document.getElementById("closeIo").onclick = () => { ioPanel.style.display = "none"; };
+    document.getElementById("applyJson").onclick = () => {
+      try {
+        const parsed = JSON.parse(jsonArea.value);
+        if (!Array.isArray(parsed)) throw new Error("Formato inválido");
+        state.items = normalizeItems(parsed);
+        saveItems();
+        ioPanel.style.display = "none";
+        render();
+      } catch {
+        alert("El JSON no es válido.");
+      }
+    };
+
+    document.getElementById("scrollTopBtn").onclick = () => {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+    document.getElementById("scrollBottomBtn").onclick = () => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
+    };
+
+    populateStoreSelect();
+    render();
+  </script>
+</body>
+</html>
